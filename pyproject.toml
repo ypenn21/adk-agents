@@ -16,7 +16,9 @@ dependencies = [
     "psycopg2-binary",
     "asyncpg>=0.29.0",
     "greenlet>=3.0.0",
-    "litellm>=1.81.4",
+    "brotli>=1.2.1",
+    "joserfc>=1.6.8",
+    "litellm>=1.84.0",
     "pytest>=7.4.0",
     "pyyaml>=6.0.0",
 ]
