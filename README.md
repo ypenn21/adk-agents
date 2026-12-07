@@ -600,8 +600,8 @@ pytest tests/
 
 - **Generate the Evaluation Summary (`reports/eval-summary.json` & `reports/eval-summary.md`) and enforce threshold gates:**
   ```bash
-  PYTHONPATH=.:.github/scripts:.github/scripts/tests/eval uv run python .github/scripts/tests/eval/eval_runner.py --generate-summary --output-dir reports --model gemini-3.7-flash
-  PYTHONPATH=.:.github/scripts:.github/scripts/tests/eval uv run python .github/scripts/tests/eval/eval_runner.py --fail-on-threshold-breach --output-dir reports --model gemini-3.7-flash
+  PYTHONPATH=.:.github/scripts:.github/scripts/tests/eval uv run python .github/scripts/tests/eval/eval_runner.py --generate-summary --output-dir reports --model gemini-4-hydrogen
+  PYTHONPATH=.:.github/scripts:.github/scripts/tests/eval uv run python .github/scripts/tests/eval/eval_runner.py --fail-on-threshold-breach --output-dir reports --model gemini-4-hydrogen
   ```
 
 ---

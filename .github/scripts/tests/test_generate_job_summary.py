@@ -76,7 +76,7 @@ def test_token_usage_table(tmp_path: Path):
     token_usage = tmp_path / "token-usage.json"
     token_usage.write_text(
         json.dumps({
-            "model": "gemini-3.7-flash",
+            "model": "gemini-4-hydrogen",
             "prompt_tokens": 1000,
             "cached_tokens": 200,
             "candidate_tokens": 300,
@@ -91,7 +91,7 @@ def test_token_usage_table(tmp_path: Path):
     lines = generate_token_usage_section(token_usage)
     content = "\n".join(lines)
     assert "PR Reviewer Token Usage & Estimated Spend" in content
-    assert "`gemini-3.7-flash`" in content
+    assert "`gemini-4-hydrogen`" in content
     assert "$0.001234" in content
     assert "1,300" in content
 

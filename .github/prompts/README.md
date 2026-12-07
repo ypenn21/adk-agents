@@ -36,7 +36,7 @@ description: "Prompt description"
 author: "Team or Author name"
 created_at: "YYYY-MM-DD"
 model_compatibility:               # List of compatible Gemini models
-  - "gemini-3.7-flash"
+  - "gemini-4-hydrogen"
   - "gemini-3.8-flash"
 required_variables:                # Variables that MUST be supplied to render_user_prompt
   - pr_number

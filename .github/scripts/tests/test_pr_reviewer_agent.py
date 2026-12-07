@@ -321,7 +321,7 @@ async def test_run_pr_review_mock_agent_config_and_telemetry(tmp_path, monkeypat
         captured_config = mock_agent_cls.call_args[0][0]
 
     assert captured_config is not None
-    assert captured_config.model == "gemini-3.7-flash"  # D-2
+    assert captured_config.model == "gemini-4-hydrogen"  # D-2
     assert captured_config.vertex is True  # D-2
     assert captured_config.project == "test-proj"  # D-2
     assert len(captured_config.mcp_servers) == 1  # D-11
@@ -1771,7 +1771,7 @@ async def test_review_batch_with_isolated_context_unit(tmp_path):
         "token": "token123",
         "project_id": "test-project",
         "location": "us-central1",
-        "model": "gemini-3.7-flash",
+        "model": "gemini-4-hydrogen",
         "max_total_tokens": 100_000,
         "max_input_tokens": 80_000,
         "max_output_tokens": 20_000,

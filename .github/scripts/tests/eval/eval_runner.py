@@ -2,7 +2,7 @@
 
 Commands & flags:
   --run-all: Runs evaluation across all golden test cases in --fixture-dir
-  --model: Target Gemini model name (default: gemini-3.7-flash)
+  --model: Target Gemini model name (default: gemini-4-hydrogen)
   --output-dir: Output directory for reports (default: reports)
   --generate-summary: Aggregates metrics and generates eval-summary.json and eval-summary.md
   --fixture-dir: Directory containing test case fixtures (default: .github/scripts/tests/eval/cases)
@@ -364,7 +364,7 @@ def generate_markdown_summary(
 
 def run_summary_generation(
     output_dir: str | Path = "reports",
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
     results_file: Optional[str | Path] = None,
     fixture_dir: Optional[str | Path] = None,
     pass_threshold: float = DEFAULT_PASS_RATE_THRESHOLD,
@@ -546,8 +546,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--model",
-        default=os.environ.get("LLM_Model") or os.environ.get("LLM_MODEL") or "gemini-3.7-flash",
-        help="Target Gemini model name (default: gemini-3.7-flash).",
+        default=os.environ.get("LLM_Model") or os.environ.get("LLM_MODEL") or "gemini-4-hydrogen",
+        help="Target Gemini model name (default: gemini-4-hydrogen).",
     )
     parser.add_argument(
         "--output-dir",

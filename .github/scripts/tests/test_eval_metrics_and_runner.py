@@ -400,7 +400,7 @@ def test_eval_runner_full_cycle_and_step_summary():
         try:
             summary = run_summary_generation(
                 output_dir=out_dir,
-                model_name="gemini-3.7-flash",
+                model_name="gemini-4-hydrogen",
             )
 
             assert summary.total_cases == 2
@@ -414,7 +414,7 @@ def test_eval_runner_full_cycle_and_step_summary():
             # Verify eval-summary.json
             with open(out_dir / "eval-summary.json", "r", encoding="utf-8") as f:
                 json_data = json.load(f)
-                assert json_data["model_name"] == "gemini-3.7-flash"
+                assert json_data["model_name"] == "gemini-4-hydrogen"
                 assert len(json_data["case_metrics"]) == 2
 
             # Verify eval-summary.md
@@ -436,7 +436,7 @@ def test_eval_runner_full_cycle_and_step_summary():
 def test_generate_markdown_summary_with_default_and_custom_thresholds():
     summary = EvalSuiteSummary(
         timestamp="2026-09-21T12:00:00Z",
-        model_name="gemini-3.7-flash",
+        model_name="gemini-4-hydrogen",
         total_cases=9,
         passed_cases=8,
         failed_cases=1,
@@ -484,7 +484,7 @@ def test_generate_markdown_summary_with_default_and_custom_thresholds():
 def test_threshold_breach_evaluation_at_85_percent():
     summary = EvalSuiteSummary(
         timestamp="2026-09-21T12:00:00Z",
-        model_name="gemini-3.7-flash",
+        model_name="gemini-4-hydrogen",
         total_cases=9,
         passed_cases=8,
         failed_cases=1,

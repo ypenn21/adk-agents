@@ -141,7 +141,7 @@ def resolve_env_config(
         model
         or os.environ.get("LLM_Model")
         or os.environ.get("LLM_MODEL")
-        or "gemini-3.7-flash"
+        or "gemini-4-hydrogen"
     )
 
     resolved_pr_review_prompt_version = (
@@ -1201,7 +1201,7 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
         "output_per_m": 7.50,
         "cached_per_m": 0.15,
     },
-    "gemini-3.7-flash": {
+    "gemini-4-hydrogen": {
         "input_per_m": 0.75,
         "output_per_m": 3.75,
         "cached_per_m": 0.075,
@@ -1236,7 +1236,7 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
 
 def calculate_token_spend(
     usage: Any,
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
     """Calculates approximate spend in USD from SDK UsageMetadata or response metadata.
 
@@ -1320,7 +1320,7 @@ def _is_mock_object(obj: Any) -> bool:
 def extract_agent_usage_stats(
     agent: Any,
     response: Any,
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
     """Extracts token usage from agent.conversation.total_usage or response.usage_metadata.
 
@@ -1369,7 +1369,7 @@ def write_token_usage_report(
     usage_data: dict[str, Any],
     stop_reason: Optional[str] = None,
     output_path: str = "reports/token-usage.json",
-    model: str = "gemini-3.7-flash",
+    model: str = "gemini-4-hydrogen",
     budget_limits: Optional[dict[str, Any]] = None,
     prompt_metadata: Optional[dict[str, Any]] = None,
 ) -> None:

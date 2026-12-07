@@ -264,7 +264,7 @@ async def test_pr_reviewer_replay_clean_code(tmp_path):
     cfg = {
         "project_id": "test-project",
         "location": "us-central1",
-        "model": "gemini-3.7-flash",
+        "model": "gemini-4-hydrogen",
         "pr_number": "101",
         "repo": "octocat/hello-world",
         "token": "mock-token",
@@ -337,7 +337,7 @@ async def test_pr_reviewer_replay_secret_leak(tmp_path):
     cfg = {
         "project_id": "test-project",
         "location": "us-central1",
-        "model": "gemini-3.7-flash",
+        "model": "gemini-4-hydrogen",
         "pr_number": "101",
         "repo": "octocat/hello-world",
         "token": "mock-token",
@@ -406,7 +406,7 @@ async def test_budget_limit_early_halt_no_structured_output(tmp_path):
     cfg = {
         "project_id": "test-project",
         "location": "us-central1",
-        "model": "gemini-3.7-flash",
+        "model": "gemini-4-hydrogen",
         "pr_number": "101",
         "repo": "octocat/hello-world",
         "token": "mock-token",
@@ -450,7 +450,7 @@ async def test_quality_gate_replay_pass(tmp_path, monkeypatch):
             pr_review_path=str(pr_file),
             project_id="test-project",
             location="us-central1",
-            model="gemini-3.7-flash",
+            model="gemini-4-hydrogen",
             pr_number="101",
         )
 
@@ -489,7 +489,7 @@ async def test_quality_gate_replay_fail(tmp_path, monkeypatch):
             pr_review_path=str(pr_file),
             project_id="test-project",
             location="us-central1",
-            model="gemini-3.7-flash",
+            model="gemini-4-hydrogen",
             pr_number="101",
         )
 
@@ -519,7 +519,7 @@ def test_offline_token_spend_calculation_zero_network():
         cassette = json.load(f)
 
     usage = cassette["usage_metadata"]
-    stats = calculate_token_spend(usage, model_name="gemini-3.7-flash")
+    stats = calculate_token_spend(usage, model_name="gemini-4-hydrogen")
 
     assert stats["prompt_tokens"] == 1420
     assert stats["candidate_tokens"] == 315
@@ -609,7 +609,7 @@ def test_eval_runner_summary_preserves_token_telemetry_with_junit_xml(tmp_path, 
     # 4. Run summary generation with publish_step_summary=False (e.g. --fail-on-threshold-breach call)
     summary_no_publish = run_summary_generation(
         output_dir=reports_dir,
-        model_name="gemini-3.7-flash",
+        model_name="gemini-4-hydrogen",
         publish_step_summary=False,
     )
 
@@ -619,7 +619,7 @@ def test_eval_runner_summary_preserves_token_telemetry_with_junit_xml(tmp_path, 
     # 5. Run summary generation with publish_step_summary=True (e.g. --generate-summary call)
     summary = run_summary_generation(
         output_dir=reports_dir,
-        model_name="gemini-3.7-flash",
+        model_name="gemini-4-hydrogen",
         publish_step_summary=True,
     )
 

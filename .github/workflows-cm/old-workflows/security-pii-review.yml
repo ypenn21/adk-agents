@@ -27,7 +27,7 @@ env:
     {
       "modelProvider": "gemini",
       "model": {
-        "name": "gemini-3.7-flash",
+        "name": "gemini-4-hydrogen",
         "effort": "medium",
         "maxSessionTurns": 40
       },

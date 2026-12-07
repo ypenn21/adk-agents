@@ -14,7 +14,7 @@ on:
       model:
         description: 'Target Gemini model for evaluation'
         required: false
-        default: 'gemini-3.7-flash'
+        default: 'gemini-4-hydrogen'
         type: string
       fail_on_threshold_breach:
         description: 'Fail workflow if quality thresholds are breached'
@@ -32,7 +32,7 @@ env:
   GOOGLE_CLOUD_PROJECT_NUMBER: ${{ secrets.GOOGLE_CLOUD_PROJECT_NUMBER || vars.GCP_PROJECT_NUMBER }}
   GOOGLE_GENAI_USE_VERTEXAI: 'true'
   GOOGLE_CLOUD_LOCATION: ${{ secrets.GOOGLE_CLOUD_LOCATION || 'us-central1' }}
-  LLM_Model: ${{ inputs.model || vars.LLM_MODEL || vars.LLM_Model || secrets.LLM_MODEL || secrets.LLM_Model || 'gemini-3.7-flash' }}
+  LLM_Model: ${{ inputs.model || vars.LLM_MODEL || vars.LLM_Model || secrets.LLM_MODEL || secrets.LLM_Model || 'gemini-4-hydrogen' }}
   FAIL_ON_BREACH: ${{ inputs.fail_on_threshold_breach != false }}
 
 jobs:

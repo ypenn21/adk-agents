@@ -434,7 +434,7 @@ def evaluate_case_assertions(
         or (usage.get("model") if isinstance(usage, dict) else getattr(usage, "model", None))
         or os.environ.get("LLM_Model")
         or os.environ.get("LLM_MODEL")
-        or "gemini-3.7-flash"
+        or "gemini-4-hydrogen"
     )
     spend_stats = calculate_token_spend(usage, model_name=str(resolved_model))
     prompt_tokens = spend_stats["prompt_tokens"]

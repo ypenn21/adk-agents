@@ -103,7 +103,7 @@ flowchart TD
   * `reports/pii-scan.json` (Structured JSON findings array)
 
 ### Stage 2: Antigravity PR Reviewer Agent ([`pr_reviewer_agent.py`](scripts/pr_reviewer_agent.py))
-* **Model & Engine:** `google.antigravity.Agent` configured via `LLM_Model` environment variable (defaults to `gemini-3.7-flash`) on Vertex AI.
+* **Model & Engine:** `google.antigravity.Agent` configured via `LLM_Model` environment variable (defaults to `gemini-4-hydrogen`) on Vertex AI.
 * **GitHub Integration:** Connected via GitHub MCP (`ghcr.io/github/github-mcp-server:v0.27.0`) for inspecting PR diffs, metadata, and files.
 * **Review Checklist & Guardrails:**
   1. **Logic & Correctness:** Boundary conditions, off-by-one errors, and control flow.
@@ -145,7 +145,7 @@ To prevent unexpected API spend and protect against runaway execution loops duri
 
 ### 5.1 Pricing Rate Card (Gemini 3 Flash & Gemini 4 Models)
 
-The cost calculation engine (`MODEL_PRICING` in [`helper.py`](scripts/helper.py)) supports both the **Gemini 4** series (`gemini-4-argon`, `gemini-4-argon-cyber-permissive`, `gemini-4-carbon`, `gemini-4-carbon-cyber-permissive`) and the **Gemini 3 Flash** series (`gemini-3.8-flash`, `gemini-3.8-flash-cyber`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`).
+The cost calculation engine (`MODEL_PRICING` in [`helper.py`](scripts/helper.py)) supports both the **Gemini 4** series (`gemini-4-argon`, `gemini-4-argon-cyber-permissive`, `gemini-4-carbon`, `gemini-4-carbon-cyber-permissive`) and the **Gemini 3 Flash** series (`gemini-3.8-flash`, `gemini-3.8-flash-cyber`, `gemini-4-hydrogen`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`).
 
 For per-model token rates across input, context caching, and output generation, refer to [Google Cloud Model Garden Pricing](https://cloud.google.com/model-garden/pricing).
 
@@ -226,7 +226,7 @@ Every review run writes structured telemetry to `reports/token-usage.json`:
 ```json
 {
   "timestamp": "2026-09-14T17:25:31Z",
-  "model": "gemini-3.7-flash",
+  "model": "gemini-4-hydrogen",
   "stop_reason": "COMPLETED",
   "prompt_tokens": 216261,
   "cached_tokens": 251426,

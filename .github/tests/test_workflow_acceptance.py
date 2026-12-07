@@ -56,10 +56,10 @@ def test_workflow_archives_telemetry_to_gcs(workflow_content):
 
 
 def test_workflow_configures_llm_model_env(workflow_content, workflow_yaml):
-    """Workflow must configure LLM_Model env var with fallback to gemini-3.7-flash."""
+    """Workflow must configure LLM_Model env var with fallback to gemini-4-hydrogen."""
     assert "LLM_Model" in workflow_content
-    assert "gemini-3.7-flash" in workflow_content
+    assert "gemini-4-hydrogen" in workflow_content
     env = workflow_yaml.get("env", {})
     assert "LLM_Model" in env
-    assert "gemini-3.7-flash" in env["LLM_Model"]
+    assert "gemini-4-hydrogen" in env["LLM_Model"]
 

@@ -143,7 +143,7 @@ async def test_live_inference_pr_reviewer(
             pii_report_path=str(dlp_path),
             project_id=os.environ.get("GOOGLE_CLOUD_PROJECT", "test-gcp-project"),
             location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1"),
-            model=os.environ.get("LLM_Model", "gemini-3.7-flash"),
+            model=os.environ.get("LLM_Model", "gemini-4-hydrogen"),
             modified_files_diff=modified_files,
             max_total_tokens=150000,
             max_model_calls=5,

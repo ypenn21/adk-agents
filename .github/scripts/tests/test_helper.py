@@ -141,7 +141,7 @@ def test_resolve_env_config_fallback_defaults(monkeypatch):
     assert config["token"] is None
     assert config["project_id"] == "local-project"
     assert config["location"] == "us-central1"
-    assert config["model"] == "gemini-3.7-flash"
+    assert config["model"] == "gemini-4-hydrogen"
 
 
 # =====================================================================
@@ -492,7 +492,7 @@ def test_calculate_token_spend_standard_usage():
         total_token_count=140_000,
     )
 
-    stats = helper.calculate_token_spend(usage, "gemini-3.7-flash")
+    stats = helper.calculate_token_spend(usage, "gemini-4-hydrogen")
     assert stats["prompt_tokens"] == 120_000
     assert stats["cached_tokens"] == 20_000
     assert stats["candidate_tokens"] == 10_000
@@ -617,7 +617,7 @@ def test_write_token_usage_report_file_generation(tmp_path):
         usage_data=usage_data,
         stop_reason="MAX_TOTAL_TOKENS_EXCEEDED",
         output_path=str(report_file),
-        model="gemini-3.7-flash",
+        model="gemini-4-hydrogen",
         budget_limits=budget_limits,
     )
 
@@ -625,7 +625,7 @@ def test_write_token_usage_report_file_generation(tmp_path):
     with open(report_file, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    assert data["model"] == "gemini-3.7-flash"
+    assert data["model"] == "gemini-4-hydrogen"
     assert data["stop_reason"] == "MAX_TOTAL_TOKENS_EXCEEDED"
     assert data["budget_exceeded"] is True
     assert data["prompt_tokens"] == 120_000
@@ -1044,7 +1044,7 @@ def test_extract_agent_usage_stats_magicmock_fallback_to_usage():
         "total_tokens": 300,
     }
 
-    stats = helper.extract_agent_usage_stats(mock_agent, mock_response, "gemini-3.7-flash")
+    stats = helper.extract_agent_usage_stats(mock_agent, mock_response, "gemini-4-hydrogen")
     assert stats["prompt_tokens"] == 250
     assert stats["candidate_tokens"] == 50
     assert stats["total_tokens"] == 300

@@ -112,7 +112,7 @@ def generate_token_usage_section(token_usage_path: Path) -> List[str]:
     except Exception:
         return []
 
-    model = d.get("model", "gemini-3.7-flash")
+    model = d.get("model", "gemini-4-hydrogen")
     prompt = d.get("prompt_tokens", 0)
     cached = d.get("cached_tokens", 0)
     candidate = d.get("candidate_tokens", 0)

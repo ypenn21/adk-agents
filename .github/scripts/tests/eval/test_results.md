@@ -108,7 +108,7 @@ tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/test_live_inference_pr_revi
                 pii_report_path=str(dlp_path),
                 project_id=os.environ.get("GOOGLE_CLOUD_PROJECT", "test-gcp-project"),
                 location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1"),
-                model=os.environ.get("LLM_Model", "gemini-3.7-flash"),
+                model=os.environ.get("LLM_Model", "gemini-4-hydrogen"),
                 modified_files_diff=modified_files,
                 max_total_tokens=150000,
                 max_model_calls=5,
@@ -163,7 +163,7 @@ Finished
 ============================================================
 📊 CUMULATIVE TOKEN USAGE & ESTIMATED SPEND
 ============================================================
-Model: gemini-3.7-flash
+Model: gemini-4-hydrogen
 Prompt Tokens (Uncached): 11,696
 Cached Tokens: 0
 Candidate Tokens: 300
@@ -255,7 +255,7 @@ tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/test_live_inference_quality
             pr_review_path=str(pr_file),
             project_id=os.environ.get("GOOGLE_CLOUD_PROJECT", "test-gcp-project"),
             location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1"),
-            model=os.environ.get("LLM_Model", "gemini-3.7-flash"),
+            model=os.environ.get("LLM_Model", "gemini-4-hydrogen"),
             pr_number="101",
         )
     

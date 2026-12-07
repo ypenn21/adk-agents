@@ -1,6 +1,6 @@
 {
   "case_id": "quality_gate_fail",
-  "model": "gemini-3.7-flash",
+  "model": "gemini-4-hydrogen",
   "recorded_at": "2026-09-16T03:00:00Z",
   "usage_metadata": {
     "prompt_token_count": 1150,
