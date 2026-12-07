@@ -20,5 +20,6 @@ dependencies = [
     # green and dies at import. 0.1.13 is the first release whose pin is true.
     "google-antigravity>=0.1.16",
     "google-cloud-secret-manager>=2.30.0",
+    "joserfc>=1.6.8",
     "protobuf>=7.35",
 ]
