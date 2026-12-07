@@ -15,8 +15,7 @@ The Orchestrator coordinates the lifecycle, validates handovers, runs verificati
 > 2. If workspace not defined, read the custom agent's exact markdown instruction file from the global configuration (e.g., `~/.gemini/config/agents/{agent_name}/agent.md`).
 > 3. Set the `Role` parameter to the descriptive role name (e.g. `Role: "Technical Architect"` or `Role: "Software Engineer"`).
 > 4. Inject the entire verbatim contents of the custom agent's markdown file into the `Prompt` argument, appended with the user's specific task instructions.
-> 5. When creating or editing files, default to `gemini-3.8-flash` or `gemini-3.7-flash`. Never use gemini-2.5-flash, or any model below Gemini 3.5.
-> 6. **Model Selection via `x-plan-model` (MANDATORY):** Before calling `invoke_subagent`, read the `x-plan-model` field from the role's `agent.md` frontmatter and apply it as the subagent's model. Do NOT blindly use `Model: "inherit"`.
+> 5. **Model Selection via `model` field (MANDATORY):** Before calling `invoke_subagent`, read the `model` field from the role's `agent.md` frontmatter and apply it as the subagent's model. Do NOT blindly use `Model: "inherit"`.
 >    - State the selected model for each subagent in the user-facing message when it is launched.
 
 

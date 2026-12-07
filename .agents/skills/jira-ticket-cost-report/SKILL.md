@@ -61,5 +61,5 @@ By default, this writes `reporting/jira-ticket-cost-report-<YYYY-MM-DD>.md` in t
 
 ## Pricing & Calibration Notes
 
-- **Estimated Indicator (`~`)**: Appears when one or more steps used an unrecognized model ID (for example `gemini-3.7-flash` or older transcripts without a `model` tag) and fell back to `default_fallback` (`$2.00 / 1M` input, `$10.00 / 1M` output, `$0.10 / 1M` cache read).
+- **Estimated Indicator (`~`)**: Appears when one or more steps used an unrecognized model ID (for example `gemini-4-hydrogen` or older transcripts without a `model` tag) and fell back to `default_fallback` (`$2.00 / 1M` input, `$10.00 / 1M` output, `$0.10 / 1M` cache read).
 - **Custom Rates / Discounts**: Configure `global_discount_pct` or per-model `overrides` in `~/.config/antigravity-session-cost/config.json` (see the `antigravity-session-cost` skill) and re-run the script to immediately recalibrate all ticket totals.
