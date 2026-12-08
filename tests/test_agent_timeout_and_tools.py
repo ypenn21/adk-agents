@@ -320,6 +320,6 @@ def test_service_manager_default_model_fallback(monkeypatch):
     assert agent.model == "gemini-3.8-flash"
 
     # Also verify custom MODEL_NAME override is respected
-    monkeypatch.setenv("MODEL_NAME", "gemini-3.7-flash")
+    monkeypatch.setenv("MODEL_NAME", "gemini-4-hydrogen")
     agent_custom = sm._init_agent()
-    assert agent_custom.model == "gemini-3.7-flash"
+    assert agent_custom.model == "gemini-4-hydrogen"

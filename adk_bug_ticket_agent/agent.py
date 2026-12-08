@@ -6,6 +6,7 @@ from a2a.types import AgentCapabilities, AgentSkill
 from google.adk.a2a import _compat
 from google.adk.a2a.utils.agent_to_a2a import to_a2a
 from . import system_prompt
+from .constants import AGENT_PORT, AGENT_URL, DEFAULT_MODEL_NAME, SUPPORTED_CONTENT_TYPES
 from .tools.tools import get_current_date, search_tool, get_toolbox_tools
 from google.adk.tools import load_memory
 from google.adk.sessions import DatabaseSessionService
@@ -22,11 +23,7 @@ class AgentMode(Enum):
 # For SQLite, make sure the directory for the DB file is writable by the Django process.
 # Explore using VertexAiSessionService or InMemorySessionService for production https://google.github.io/adk-docs/sessions/session/#managing-sessions-with-a-sessionservice
 
-DEFAULT_MODEL_NAME = "gemini-3.8-flash"
-AGENT_PORT = os.environ.get("AGENT_PORT", "8000")
-AGENT_URL = os.environ.get("AGENT_URL", f"http://127.0.0.1:{AGENT_PORT}")
 AGENT_MODE = os.environ.get("AGENT_MODE", f"{AgentMode.GEMINI.value}")
-SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
 
 def normalize_db_url(url: str) -> str:
