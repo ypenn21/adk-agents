@@ -161,21 +161,34 @@ def test_evaluate_case_assertions_clean_pr_success():
     assert metric.passed_all_assertions is True
     assert len(metric.failure_reasons) == 0
 
-    # Net prompt: (1200 - 200) * 0.75 / 1M = 0.00075
+    # Gemini 4 Hydrogen (default): $1.50/1M input, $0.075/1M cached, $7.50/1M output
+    # Net prompt: (1200 - 200) * 1.50 / 1M = 0.0015
     # Cached: 200 * 0.075 / 1M = 0.000015
-    # Candidate+Thought: (80 + 40) * 3.75 / 1M = 0.00045
-    # Total = 0.001215
-    assert abs(metric.cost_usd - 0.001215) < 1e-6
+    # Candidate+Thought: (80 + 40) * 7.50 / 1M = 0.0009
+    # Total = 0.002415
+    assert abs(metric.cost_usd - 0.002415) < 1e-6
 
-    # Verify model-aware pricing via shared helper.MODEL_PRICING (e.g. gemini-4-argon)
-    # Net prompt: 1000 * 2.00 / 1M = 0.002
-    # Cached: 200 * 0.10 / 1M = 0.00002
-    # Candidate+Thought: 120 * 10.00 / 1M = 0.0012
-    # Total = 0.00322
+    # Verify model-aware pricing via shared helper.MODEL_PRICING (gemini-4-argon: $4.00/$0.20/$20.00)
+    # Net prompt: 1000 * 4.00 / 1M = 0.004
+    # Cached: 200 * 0.20 / 1M = 0.00004
+    # Candidate+Thought: 120 * 20.00 / 1M = 0.0024
+    # Total = 0.00644
     metric_argon = evaluate_case_assertions(
         case, report, duration=1.85, usage=usage, model_name="gemini-4-argon"
     )
-    assert abs(metric_argon.cost_usd - 0.00322) < 1e-6
+    assert abs(metric_argon.cost_usd - 0.00644) < 1e-6
+
+    # Verify gemini-4-neon ($3.00/$0.15/$15.00): 0.003 + 0.00003 + 0.0018 = 0.00483
+    metric_neon = evaluate_case_assertions(
+        case, report, duration=1.85, usage=usage, model_name="gemini-4-neon"
+    )
+    assert abs(metric_neon.cost_usd - 0.00483) < 1e-6
+
+    # Verify gemini-4-carbon ($4.00/$0.20/$20.00): 0.004 + 0.00004 + 0.0024 = 0.00644
+    metric_carbon = evaluate_case_assertions(
+        case, report, duration=1.85, usage=usage, model_name="gemini-4-carbon"
+    )
+    assert abs(metric_carbon.cost_usd - 0.00644) < 1e-6
 
 
 def test_evaluate_case_assertions_clean_pr_comment_status_success():
@@ -472,13 +485,25 @@ def test_generate_markdown_summary_with_default_and_custom_thresholds():
     assert "| **Clean False Positive Rate** | `< 5.0%` | `0.0%` | ✅ PASS |" in md_custom
     assert "### ❌ Status: **EVALUATION FAILED / THRESHOLD BREACHED**" in md_custom
 
-    # 3. Verify MODEL_PRICING rate lookup in markdown breakdown for gemini-4-argon
+    # 3. Verify MODEL_PRICING rate lookup in markdown breakdown for gemini-4-hydrogen, gemini-4-neon, and gemini-4-argon
+    assert "| **Prompt Tokens (Uncached)** | `0` | `$1.50` | `$0.000000` |" in md_default
+    assert "| **Cached Content Tokens** | `0` | `$0.075` | `$0.000000` |" in md_default
+    assert "| **Candidate Generation Tokens** | `0` | `$7.50` | `$0.000000` |" in md_default
+    assert "| **Thought / Reasoning Tokens** | `0` | `$7.50` | `$0.000000` |" in md_default
+
+    summary_neon = summary.model_copy(update={"model_name": "gemini-4-neon"})
+    md_neon = generate_markdown_summary(summary_neon)
+    assert "| **Prompt Tokens (Uncached)** | `0` | `$3.00` | `$0.000000` |" in md_neon
+    assert "| **Cached Content Tokens** | `0` | `$0.15` | `$0.000000` |" in md_neon
+    assert "| **Candidate Generation Tokens** | `0` | `$15.00` | `$0.000000` |" in md_neon
+    assert "| **Thought / Reasoning Tokens** | `0` | `$15.00` | `$0.000000` |" in md_neon
+
     summary_argon = summary.model_copy(update={"model_name": "gemini-4-argon"})
     md_argon = generate_markdown_summary(summary_argon)
-    assert "| **Prompt Tokens (Uncached)** | `0` | `$2.00` | `$0.000000` |" in md_argon
-    assert "| **Cached Content Tokens** | `0` | `$0.10` | `$0.000000` |" in md_argon
-    assert "| **Candidate Generation Tokens** | `0` | `$10.00` | `$0.000000` |" in md_argon
-    assert "| **Thought / Reasoning Tokens** | `0` | `$10.00` | `$0.000000` |" in md_argon
+    assert "| **Prompt Tokens (Uncached)** | `0` | `$4.00` | `$0.000000` |" in md_argon
+    assert "| **Cached Content Tokens** | `0` | `$0.20` | `$0.000000` |" in md_argon
+    assert "| **Candidate Generation Tokens** | `0` | `$20.00` | `$0.000000` |" in md_argon
+    assert "| **Thought / Reasoning Tokens** | `0` | `$20.00` | `$0.000000` |" in md_argon
 
 
 def test_threshold_breach_evaluation_at_85_percent():

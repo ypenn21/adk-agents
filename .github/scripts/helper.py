@@ -230,8 +230,11 @@ def resolve_env_config(
     resolved_max_review_files_cap = _parse_int_env(max_review_files_cap, "MAX_REVIEW_FILES_CAP", 200)
 
     if resolved_spend_usd is not None and resolved_spend_usd > 0:
-        spend_derived_tokens = int((resolved_spend_usd / 3.75) * 1_000_000)
-        resolved_total_tokens = min(resolved_total_tokens, spend_derived_tokens)
+        model_rates = get_model_pricing(resolved_model)
+        output_rate = float(model_rates.get("output_per_m", 7.50))
+        if output_rate > 0:
+            spend_derived_tokens = int((resolved_spend_usd / output_rate) * 1_000_000)
+            resolved_total_tokens = min(resolved_total_tokens, spend_derived_tokens)
 
     return {
         "pr_number": resolved_pr,
@@ -1169,47 +1172,65 @@ def parse_agent_structured_output(raw_output: Any, schema_cls: type[T]) -> T:
 # =====================================================================
 
 MODEL_PRICING: dict[str, dict[str, float]] = {
-    # Gemini 4 series (Global Standard Model — https://cloud.google.com/model-garden/pricing)
-    "gemini-4-argon": {
-        "input_per_m": 2.00,
-        "output_per_m": 10.00,
-        "cached_per_m": 0.10,
+    # Gemini 4 series (Standard Global — https://cloud.google.com/model-garden/pricing, post-Feb 2027)
+    "gemini-4-hydrogen": {
+        "input_per_m": 1.50,
+        "output_per_m": 7.50,
+        "cached_per_m": 0.075,
+        "cache_write_per_m": 1.875,
     },
-    "gemini-4-argon-cyber-permissive": {
+    "gemini-4-neon": {
+        "input_per_m": 3.00,
+        "output_per_m": 15.00,
+        "cached_per_m": 0.15,
+        "cache_write_per_m": 3.75,
+    },
+    "gemini-4-neon-cyber": {
+        "input_per_m": 3.00,
+        "output_per_m": 15.00,
+        "cached_per_m": 0.15,
+        "cache_write_per_m": 3.75,
+    },
+    "gemini-4-carbon": {
         "input_per_m": 4.00,
         "output_per_m": 20.00,
         "cached_per_m": 0.20,
-    },
-    "gemini-4-carbon": {
-        "input_per_m": 2.00,
-        "output_per_m": 10.00,
-        "cached_per_m": 0.10,
     },
     "gemini-4-carbon-cyber-permissive": {
         "input_per_m": 4.00,
         "output_per_m": 20.00,
         "cached_per_m": 0.20,
     },
-    # Gemini 3 Flash series (Global Standard Model — https://cloud.google.com/model-garden/pricing)
+    "gemini-4-argon": {
+        "input_per_m": 4.00,
+        "output_per_m": 20.00,
+        "cached_per_m": 0.20,
+    },
+    "gemini-4-argon-cyber-permissive": {
+        "input_per_m": 4.00,
+        "output_per_m": 20.00,
+        "cached_per_m": 0.20,
+    },
+    # Gemini 3 Flash series (Standard Global — https://cloud.google.com/model-garden/pricing, post-Jan 2027)
     "gemini-3.8-flash": {
-        "input_per_m": 0.75,
-        "output_per_m": 3.75,
-        "cached_per_m": 0.075,
+        "input_per_m": 1.50,
+        "output_per_m": 7.50,
+        "cached_per_m": 0.15,
     },
     "gemini-3.8-flash-cyber": {
         "input_per_m": 1.50,
         "output_per_m": 7.50,
         "cached_per_m": 0.15,
     },
-    "gemini-4-hydrogen": {
-        "input_per_m": 0.75,
-        "output_per_m": 3.75,
-        "cached_per_m": 0.075,
+    "gemini-3.7-flash": {
+        "input_per_m": 1.50,
+        "output_per_m": 7.50,
+        "cached_per_m": 0.15,
     },
     "gemini-3.6-flash": {
-        "input_per_m": 0.75,
-        "output_per_m": 3.75,
-        "cached_per_m": 0.075,
+        "input_per_m": 1.50,
+        "output_per_m": 7.50,
+        "cached_per_m": 0.15,
     },
     "gemini-3.5-flash": {
         "input_per_m": 1.50,
@@ -1227,11 +1248,19 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
         "cached_per_m": 0.025,
     },
     "default": {
-        "input_per_m": 0.75,
-        "output_per_m": 3.75,
+        "input_per_m": 1.50,
+        "output_per_m": 7.50,
         "cached_per_m": 0.075,
+        "cache_write_per_m": 1.875,
     },
 }
+
+
+def get_model_pricing(model_name: Optional[str] = None) -> dict[str, float]:
+    """Returns the Standard Global MODEL_PRICING rate card entry for model_name (falling back to 'default')."""
+    if model_name and model_name in MODEL_PRICING:
+        return MODEL_PRICING[model_name]
+    return MODEL_PRICING["default"]
 
 
 def calculate_token_spend(
@@ -1240,8 +1269,9 @@ def calculate_token_spend(
 ) -> dict[str, Any]:
     """Calculates approximate spend in USD from SDK UsageMetadata or response metadata.
 
-    Accounts for prompt caching discounts and prices extended thinking tokens
-    at the candidate generation rate ($3.75/1M). Safely returns 0 values if usage is None.
+    Uses Standard Global post-Feb 2027 Model Garden rates from MODEL_PRICING.
+    Accounts for prompt cache read discounts, optional cache write tokens, and prices
+    extended thinking tokens at the candidate output rate. Safely returns 0 values if usage is None.
 
     Args:
         usage: SDK UsageMetadata instance or response object containing token counts.
@@ -1251,6 +1281,7 @@ def calculate_token_spend(
         dict containing:
             prompt_tokens (int)
             cached_tokens (int)
+            cache_write_tokens (int)
             candidate_tokens (int)
             thought_tokens (int)
             total_tokens (int)
@@ -1260,6 +1291,7 @@ def calculate_token_spend(
         return {
             "prompt_tokens": 0,
             "cached_tokens": 0,
+            "cache_write_tokens": 0,
             "candidate_tokens": 0,
             "thought_tokens": 0,
             "total_tokens": 0,
@@ -1281,6 +1313,7 @@ def calculate_token_spend(
 
     prompt_tokens = _extract_val(usage, "prompt_token_count", "prompt_tokens", "input_token_count", "input_tokens")
     cached_tokens = _extract_val(usage, "cached_content_token_count", "cached_tokens", "cached_token_count", "cache_read_input_tokens")
+    cache_write_tokens = _extract_val(usage, "cache_write_token_count", "cache_write_tokens", "cache_creation_input_tokens", "cached_content_write_token_count")
     candidate_tokens = _extract_val(usage, "candidates_token_count", "candidate_tokens", "output_token_count", "output_tokens", "completion_tokens")
     thought_tokens = _extract_val(usage, "thoughts_token_count", "thought_tokens", "thinking_token_count", "thinking_tokens", "reasoning_tokens")
     total_tokens = _extract_val(usage, "total_token_count", "total_tokens")
@@ -1288,23 +1321,27 @@ def calculate_token_spend(
     if not total_tokens:
         total_tokens = prompt_tokens + candidate_tokens + thought_tokens
 
-    rate = MODEL_PRICING.get(model_name, MODEL_PRICING["default"])
-    input_rate = rate.get("input_per_m", 0.75)
-    output_rate = rate.get("output_per_m", 3.75)
-    cached_rate = rate.get("cached_per_m", 0.075)
+    rate = get_model_pricing(model_name)
+    default_rate = MODEL_PRICING["default"]
+    input_rate = rate.get("input_per_m", default_rate["input_per_m"])
+    output_rate = rate.get("output_per_m", default_rate["output_per_m"])
+    cached_rate = rate.get("cached_per_m", default_rate["cached_per_m"])
+    cache_write_rate = rate.get("cache_write_per_m") or input_rate
 
-    net_input = max(0, prompt_tokens - cached_tokens)
+    net_input = max(0, prompt_tokens - cached_tokens - cache_write_tokens)
     output_tokens = candidate_tokens + thought_tokens
 
     cost = (
         (net_input * (input_rate / 1_000_000.0))
         + (cached_tokens * (cached_rate / 1_000_000.0))
+        + (cache_write_tokens * (cache_write_rate / 1_000_000.0))
         + (output_tokens * (output_rate / 1_000_000.0))
     )
 
     return {
         "prompt_tokens": prompt_tokens,
         "cached_tokens": cached_tokens,
+        "cache_write_tokens": cache_write_tokens,
         "candidate_tokens": candidate_tokens,
         "thought_tokens": thought_tokens,
         "total_tokens": total_tokens,
@@ -1404,6 +1441,8 @@ def write_token_usage_report(
         "total_cost_usd": float(usage_data.get("total_cost_usd", 0.0)),
         "budget_limits": budget_limits or {},
     }
+    if int(usage_data.get("cache_write_tokens", 0)) > 0:
+        payload["cache_write_tokens"] = int(usage_data["cache_write_tokens"])
     if prompt_metadata is not None:
         payload["prompt_template"] = prompt_metadata
 

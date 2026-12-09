@@ -526,8 +526,8 @@ def test_offline_token_spend_calculation_zero_network():
     assert stats["thought_tokens"] == 128
     assert stats["total_tokens"] == 1863
 
-    # Expected: (1420 * 0.75 / 1e6) + ((315 + 128) * 3.75 / 1e6)
-    expected_cost = (1420 * 0.75 / 1_000_000.0) + ((315 + 128) * 3.75 / 1_000_000.0)
+    # Expected: (1420 * 1.50 / 1e6) + ((315 + 128) * 7.50 / 1e6)
+    expected_cost = (1420 * 1.50 / 1_000_000.0) + ((315 + 128) * 7.50 / 1_000_000.0)
     assert abs(stats["total_cost_usd"] - expected_cost) < 1e-6
 
 

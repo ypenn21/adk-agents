@@ -296,10 +296,11 @@ def generate_markdown_summary(
     total_thought = sum(m.thought_tokens for m in summary.case_metrics)
     net_prompt = max(0, total_prompt - total_cached)
 
-    rate = MODEL_PRICING.get(summary.model_name, MODEL_PRICING["default"])
-    input_rate = rate.get("input_per_m", 0.75)
-    cached_rate = rate.get("cached_per_m", 0.075)
-    output_rate = rate.get("output_per_m", 3.75)
+    default_rate = MODEL_PRICING["default"]
+    rate = MODEL_PRICING.get(summary.model_name, default_rate)
+    input_rate = rate.get("input_per_m", default_rate["input_per_m"])
+    cached_rate = rate.get("cached_per_m", default_rate["cached_per_m"])
+    output_rate = rate.get("output_per_m", default_rate["output_per_m"])
 
     def _fmt_rate(val: float) -> str:
         return f"${val:.2f}" if round(val, 2) == val else f"${val:g}"

@@ -145,16 +145,30 @@ To prevent unexpected API spend and protect against runaway execution loops duri
 
 ### 5.1 Pricing Rate Card (Gemini 3 Flash & Gemini 4 Models)
 
-The cost calculation engine (`MODEL_PRICING` in [`helper.py`](scripts/helper.py)) supports both the **Gemini 4** series (`gemini-4-argon`, `gemini-4-argon-cyber-permissive`, `gemini-4-carbon`, `gemini-4-carbon-cyber-permissive`) and the **Gemini 3 Flash** series (`gemini-3.8-flash`, `gemini-3.8-flash-cyber`, `gemini-4-hydrogen`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`).
+The cost calculation engine (`MODEL_PRICING` in [`helper.py`](scripts/helper.py)) supports both the **Gemini 4** series (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-neon-cyber`, `gemini-4-carbon`, `gemini-4-carbon-cyber-permissive`, `gemini-4-argon`, `gemini-4-argon-cyber-permissive`) and the **Gemini 3 Flash** series (`gemini-3.8-flash`, `gemini-3.8-flash-cyber`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`).
 
 For per-model token rates across input, context caching, and output generation, refer to [Google Cloud Model Garden Pricing](https://cloud.google.com/model-garden/pricing).
 
 | Metric Type | Rate Key (`MODEL_PRICING`) | Description |
 | :--- | :--- | :--- |
-| **Uncached Input Prompt** | `input_per_m` | Initial prompt and novel tokens sent to the model (`max(0, prompt_tokens - cached_tokens)`) |
-| **Cached Input Prompt** | `cached_per_m` | Context-cached system prompt and multi-turn history |
+| **Uncached Input Prompt** | `input_per_m` | Initial prompt and novel tokens sent to the model (`max(0, prompt_tokens - cached_tokens - cache_write_tokens)`) |
+| **Cached Input Prompt (Read)** | `cached_per_m` | Context-cached system prompt and multi-turn history |
+| **Cached Input Prompt (Write)** | `cache_write_per_m` | Optional cache creation tokens (when emitted by SDK; falls back to `input_per_m` if omitted) |
 | **Candidate Output** | `output_per_m` | Generated text and review findings |
 | **Reasoning / Thinking** | `output_per_m` | Extended internal reasoning tokens (`thoughts_token_count`) |
+
+#### Standard Global Post-Feb 2027 Rates (USD per 1M Tokens)
+
+| Model Key | `input_per_m` | `output_per_m` | `cached_per_m` | `cache_write_per_m` |
+| :--- | :---: | :---: | :---: | :---: |
+| `gemini-4-hydrogen` *(default)* | `$1.50` | `$7.50` | `$0.075` | `$1.875` |
+| `gemini-4-neon`, `gemini-4-neon-cyber` | `$3.00` | `$15.00` | `$0.15` | `$3.75` |
+| `gemini-4-carbon`, `gemini-4-carbon-cyber-permissive` | `$4.00` | `$20.00` | `$0.20` | *N/A* |
+| `gemini-4-argon`, `gemini-4-argon-cyber-permissive` | `$4.00` | `$20.00` | `$0.20` | *N/A* |
+| `gemini-3.8-flash`, `gemini-3.8-flash-cyber`, `gemini-3.7-flash`, `gemini-3.6-flash` | `$1.50` | `$7.50` | `$0.15` | *N/A* |
+| `gemini-3.5-flash` | `$1.50` | `$9.00` | `$0.15` | *N/A* |
+| `gemini-3.5-flash-lite` | `$0.30` | `$2.50` | `$0.03` | *N/A* |
+| `gemini-3.1-flash-lite` | `$0.25` | `$1.50` | `$0.025` | *N/A* |
 
 ---
 
@@ -172,34 +186,34 @@ Session limits are enforced directly at the Google Antigravity SDK harness layer
 | `max_spend_usd` | `None` (Unset) | `MAX_SPEND_USD` | Optional hard dollar cap (e.g. `0.25`, `0.50`) |
 
 #### Dynamic Dollar Cap Derivation
-When `MAX_SPEND_USD` is defined in repository variables or workflow secrets, the system calculates a worst-case token ceiling:
-`spend_derived_tokens = floor((MAX_SPEND_USD / 3.75) * 1,000,000)`
+When `MAX_SPEND_USD` is defined in repository variables or workflow secrets, the system calculates a model-aware worst-case token ceiling using the active model's `output_per_m` rate from `MODEL_PRICING` (`$7.50` for Hydrogen, `$15.00` for Neon, `$20.00` for Carbon/Argon):
+`spend_derived_tokens = floor((MAX_SPEND_USD / output_per_m) * 1,000,000)`
 and constrains `max_total_tokens = min(max_total_tokens, spend_derived_tokens)`.
 
 ---
 
-### 5.3 Cost Scenarios & Upper Bounds
+### 5.3 Cost Scenarios & Upper Bounds (`gemini-4-hydrogen`)
 
 Because `MAX_INPUT_TOKENS` is capped at 800,000 and `MAX_OUTPUT_TOKENS` is capped at 200,000, their sum ($1{,}000{,}000$) fits comfortably inside the 1.1M total token ceiling:
 
 | Scenario | Input Tokens Breakdown | Output Tokens | Total Tokens | Max Cost / Run |
 | :--- | :--- | :--- | :--- | :--- |
-| **Absolute Worst-Case Ceiling**<br/>*(0% Cache Hits — 100% Uncached)* | 800,000 uncached @ $0.75/1M ($0.60) | 200,000 @ $3.75/1M ($0.75) | 1,000,000 | **$1.35 USD** |
-| **Typical Context Caching**<br/>*(~85% Cached Prompt)* | 680,000 cached ($0.051)<br/>+ 120,000 uncached ($0.090) | 200,000 @ $3.75/1M ($0.75) | 1,000,000 | **~$0.89 USD** |
-| **High Context Caching**<br/>*(~95% Cached Prompt)* | 760,000 cached ($0.057)<br/>+ 40,000 uncached ($0.030) | 200,000 @ $3.75/1M ($0.75) | 1,000,000 | **~$0.84 USD** |
-| **Routine Clean / Moderate PR**<br/>*(Typical 3–6 MCP turns)* | ~30,000 – 120,000 cached<br/>+ ~5,000 uncached | ~1,000 – 4,000 candidates<br/>+ ~1,500 thinking | ~35,000 – 130,000 | **$0.01 – $0.05 USD** |
+| **Absolute Worst-Case Ceiling**<br/>*(0% Cache Hits — 100% Uncached)* | 800,000 uncached @ $1.50/1M ($1.20) | 200,000 @ $7.50/1M ($1.50) | 1,000,000 | **$2.70 USD** |
+| **Typical Context Caching**<br/>*(~85% Cached Prompt)* | 680,000 cached @ $0.075/1M ($0.051)<br/>+ 120,000 uncached @ $1.50/1M ($0.180) | 200,000 @ $7.50/1M ($1.50) | 1,000,000 | **~$1.73 USD** |
+| **High Context Caching**<br/>*(~95% Cached Prompt)* | 760,000 cached @ $0.075/1M ($0.057)<br/>+ 40,000 uncached @ $1.50/1M ($0.060) | 200,000 @ $7.50/1M ($1.50) | 1,000,000 | **~$1.62 USD** |
+| **Routine Clean / Moderate PR**<br/>*(Typical 3–6 MCP turns)* | ~30,000 – 120,000 cached<br/>+ ~5,000 uncached | ~1,000 – 4,000 candidates<br/>+ ~1,500 thinking | ~35,000 – 130,000 | **$0.02 – $0.10 USD** |
 
 > [!NOTE]
-> Even if an extensive review runs for all 100 model calls and exhausts both the 800k input and 200k output ceilings, the maximum possible cost per run cannot exceed **$1.35 USD**. Under normal multi-turn context caching, the cost is typically under **$0.90 USD**.
+> Even if an extensive review runs for all 100 model calls and exhausts both the 800k input and 200k output ceilings on `gemini-4-hydrogen`, the maximum possible cost per run cannot exceed **$2.70 USD**. Under normal multi-turn context caching, the cost is typically under **$1.75 USD** (and `$0.02 – $0.10 USD` for routine PRs).
 
 ---
 
 ### 5.4 Multi-Turn Context Caching & Zero-Clamping
 
 During multi-turn agent execution with GitHub MCP tools:
-1. **Repeated Cache Hits:** Gemini automatically caches the conversation prefix once it exceeds 32k tokens. Each subsequent tool turn re-reads the conversation history from cache at the 90% discounted rate ($0.075/1M).
+1. **Repeated Cache Hits:** Gemini automatically caches the conversation prefix once it exceeds 32k tokens. Each subsequent tool turn re-reads the conversation history from cache at Gemini 4's 95% cache read discount (`$0.075/1M` for Hydrogen).
 2. **Cumulative Cache Metric:** `cached_tokens` reported in session telemetry represents the **sum of cache reads across all turns**. In long sessions, this cumulative number can surpass the base prompt token count.
-3. **Net Input Clamping:** Net novel input is calculated using `max(0, prompt_tokens - cached_tokens)` to ensure accurate pricing and prevent negative token counts.
+3. **Net Input Clamping:** Net novel input is calculated using `max(0, prompt_tokens - cached_tokens - cache_write_tokens)` to ensure accurate pricing and prevent negative token counts.
 
 ---
 
@@ -602,9 +616,9 @@ The evaluation suite tracks six core metrics across test cases spanning the PR R
 * **Gate Configuration**: Configurable via `--fpr-threshold` CLI flag or `EVAL_FPR_THRESHOLD` environment variable (defaults to `0.05` / `5.0%`).
 
 #### 5. Total Evaluated Cost
-* **Definition**: The total API spend in USD incurred across all model inference calls in the evaluation run, calculated using Vertex AI rate cards for prompt, cached, and candidate/thinking tokens.
+* **Definition**: The total API spend in USD incurred across all model inference calls in the evaluation run, calculated using `MODEL_PRICING` Standard Global Vertex AI rate cards for net input, cache read, optional cache write, and candidate/thinking output tokens.
 * **Mathematical Formula**:
-  $$\text{Total Cost} = \sum_{\text{cases}} \left( \frac{\text{Input Tokens} \times \$0.75}{10^6} + \frac{\text{Cached Tokens} \times \$0.075}{10^6} + \frac{\text{Output Tokens} \times \$3.75}{10^6} \right)$$
+  $$\text{Total Cost} = \sum_{\text{cases}} \left( \frac{\text{Net Input} \times \text{input\_per\_m}}{10^6} + \frac{\text{Cached} \times \text{cached\_per\_m}}{10^6} + \frac{\text{Cache Write} \times \text{cache\_write\_per\_m}}{10^6} + \frac{\text{Output} \times \text{output\_per\_m}}{10^6} \right)$$
 * **Significance**: Ensures CI/CD evaluation remains cost-effective and flags unexpected token bloat or unbounded context expansion. Offline / mock evaluations incur `$0.000000`, well below the `< $0.50` gate target.
 
 #### 6. Average Latency

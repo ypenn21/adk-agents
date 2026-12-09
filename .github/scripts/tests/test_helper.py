@@ -467,12 +467,14 @@ class MockUsageMetadata:
         self,
         prompt_token_count: int = 0,
         cached_content_token_count: int = 0,
+        cache_write_token_count: int = 0,
         candidates_token_count: int = 0,
         thoughts_token_count: int = 0,
         total_token_count: int = 0,
     ):
         self.prompt_token_count = prompt_token_count
         self.cached_content_token_count = cached_content_token_count
+        self.cache_write_token_count = cache_write_token_count
         self.candidates_token_count = candidates_token_count
         self.thoughts_token_count = thoughts_token_count
         self.total_token_count = total_token_count
@@ -480,10 +482,11 @@ class MockUsageMetadata:
 
 def test_calculate_token_spend_standard_usage():
     """Decision D-13: Verifies exact token spend calculation with caching and thinking tokens."""
-    # 120k prompt tokens (20k cached, 100k net uncached) -> 100k * 0.75 / 1M = 0.075
+    # Post-Feb 2027 Gemini 4 Hydrogen: $1.50/1M input, $0.075/1M cached, $7.50/1M output
+    # 120k prompt tokens (20k cached, 100k net uncached) -> 100k * 1.50 / 1M = 0.15
     # 20k cached prompt tokens -> 20k * 0.075 / 1M = 0.0015
-    # 10k candidate + 10k thought tokens -> 20k * 3.75 / 1M = 0.075
-    # Total spend = 0.075 + 0.0015 + 0.075 = 0.1515
+    # 10k candidate + 10k thought tokens -> 20k * 7.50 / 1M = 0.15
+    # Total spend = 0.15 + 0.0015 + 0.15 = 0.3015
     usage = MockUsageMetadata(
         prompt_token_count=120_000,
         cached_content_token_count=20_000,
@@ -495,12 +498,14 @@ def test_calculate_token_spend_standard_usage():
     stats = helper.calculate_token_spend(usage, "gemini-4-hydrogen")
     assert stats["prompt_tokens"] == 120_000
     assert stats["cached_tokens"] == 20_000
+    assert stats["cache_write_tokens"] == 0
     assert stats["candidate_tokens"] == 10_000
     assert stats["thought_tokens"] == 10_000
     assert stats["total_tokens"] == 140_000
-    assert stats["total_cost_usd"] == 0.1515
+    assert stats["total_cost_usd"] == 0.3015
 
-    # Dict input format
+    # Dict input format — Gemini 3.8 Flash post-Jan 1, 2027: $1.50/1M input, $0.15/1M cached, $7.50/1M output
+    # 100k * 1.50 / 1M (0.15) + 20k * 0.15 / 1M (0.003) + 20k * 7.50 / 1M (0.15) = 0.303
     usage_dict = {
         "prompt_token_count": 120_000,
         "cached_content_token_count": 20_000,
@@ -509,20 +514,68 @@ def test_calculate_token_spend_standard_usage():
         "total_token_count": 140_000,
     }
     stats_dict = helper.calculate_token_spend(usage_dict, "gemini-3.8-flash")
-    assert stats_dict["total_cost_usd"] == 0.1515
+    assert stats_dict["total_cost_usd"] == 0.303
 
-    # Gemini 4 Argon pricing: $2.00/1M input, $0.10/1M cached, $10.00/1M output
-    # 100k net uncached * 2.00 / 1M = 0.20
-    # 20k cached * 0.10 / 1M = 0.002
-    # 20k output (10k candidate + 10k thought) * 10.00 / 1M = 0.20
-    # Total spend = 0.402
-    stats_argon = helper.calculate_token_spend(usage, "gemini-4-argon")
-    assert stats_argon["total_cost_usd"] == 0.402
+    # Gemini 4 Neon & Neon Cyber: $3.00/1M input, $0.15/1M cached, $15.00/1M output
+    # 100k * 3.00 / 1M (0.30) + 20k * 0.15 / 1M (0.003) + 20k * 15.00 / 1M (0.30) = 0.603
+    assert helper.calculate_token_spend(usage, "gemini-4-neon")["total_cost_usd"] == 0.603
+    assert helper.calculate_token_spend(usage, "gemini-4-neon-cyber")["total_cost_usd"] == 0.603
+
+    # Gemini 4 Carbon & Argon (+ cyber-permissive variants): $4.00/1M input, $0.20/1M cached, $20.00/1M output
+    # 100k * 4.00 / 1M (0.40) + 20k * 0.20 / 1M (0.004) + 20k * 20.00 / 1M (0.40) = 0.804
+    for high_tier_model in (
+        "gemini-4-carbon",
+        "gemini-4-carbon-cyber-permissive",
+        "gemini-4-argon",
+        "gemini-4-argon-cyber-permissive",
+    ):
+        assert helper.calculate_token_spend(usage, high_tier_model)["total_cost_usd"] == 0.804
 
     # Gemini 3.5 Flash pricing: $1.50/1M input, $0.15/1M cached, $9.00/1M output
     # 100k * 1.50 / 1M (0.15) + 20k * 0.15 / 1M (0.003) + 20k * 9.00 / 1M (0.18) = 0.333
     stats_35_flash = helper.calculate_token_spend(usage, "gemini-3.5-flash")
     assert stats_35_flash["total_cost_usd"] == 0.333
+
+
+def test_calculate_token_spend_cache_write_tokens():
+    """Verifies optional cache_write_tokens billing without double-charging net_input."""
+    # 120k prompt = 20k cached + 40k cache_write + 60k net_input
+    usage = MockUsageMetadata(
+        prompt_token_count=120_000,
+        cached_content_token_count=20_000,
+        cache_write_token_count=40_000,
+        candidates_token_count=10_000,
+        thoughts_token_count=10_000,
+        total_token_count=140_000,
+    )
+
+    # Hydrogen: 60k*1.50/1M (0.09) + 20k*0.075/1M (0.0015) + 40k*1.875/1M (0.075) + 20k*7.50/1M (0.15) = 0.3165
+    stats_hydrogen = helper.calculate_token_spend(usage, "gemini-4-hydrogen")
+    assert stats_hydrogen["cache_write_tokens"] == 40_000
+    assert stats_hydrogen["total_cost_usd"] == 0.3165
+
+    # Neon: 60k*3.00/1M (0.18) + 20k*0.15/1M (0.003) + 40k*3.75/1M (0.15) + 20k*15.00/1M (0.30) = 0.633
+    stats_neon = helper.calculate_token_spend(usage, "gemini-4-neon")
+    assert stats_neon["cache_write_tokens"] == 40_000
+    assert stats_neon["total_cost_usd"] == 0.633
+
+    # Carbon (N/A cache_write_per_m falls back to input_per_m=4.00):
+    # 60k*4.00/1M (0.24) + 20k*0.20/1M (0.004) + 40k*4.00/1M (0.16) + 20k*20.00/1M (0.40) = 0.804
+    stats_carbon = helper.calculate_token_spend(usage, "gemini-4-carbon")
+    assert stats_carbon["cache_write_tokens"] == 40_000
+    assert stats_carbon["total_cost_usd"] == 0.804
+
+    # Dict alias support (cache_creation_input_tokens)
+    usage_dict = {
+        "prompt_token_count": 120_000,
+        "cached_content_token_count": 20_000,
+        "cache_creation_input_tokens": 40_000,
+        "candidates_token_count": 10_000,
+        "thoughts_token_count": 10_000,
+    }
+    stats_dict = helper.calculate_token_spend(usage_dict, "gemini-4-hydrogen")
+    assert stats_dict["cache_write_tokens"] == 40_000
+    assert stats_dict["total_cost_usd"] == 0.3165
 
 
 def test_calculate_token_spend_empty_or_none():
@@ -531,10 +584,12 @@ def test_calculate_token_spend_empty_or_none():
     assert stats_none["total_tokens"] == 0
     assert stats_none["total_cost_usd"] == 0.0
     assert stats_none["prompt_tokens"] == 0
+    assert stats_none["cache_write_tokens"] == 0
 
     stats_empty = helper.calculate_token_spend({})
     assert stats_empty["total_tokens"] == 0
     assert stats_empty["total_cost_usd"] == 0.0
+    assert stats_empty["cache_write_tokens"] == 0
 
 
 def test_resolve_env_config_budget_defaults_and_env(monkeypatch):
@@ -572,7 +627,7 @@ def test_resolve_env_config_budget_defaults_and_env(monkeypatch):
     assert cfg_env["max_model_calls"] == 5
     assert cfg_env["max_tool_calls"] == 12
     assert cfg_env["max_spend_usd"] == 0.50
-    # $0.50 / $3.75 * 1M = 133,333 -> min(50_000, 133_333) = 50_000
+    # $0.50 / $7.50 * 1M = 66,666 -> min(50_000, 66_666) = 50_000
     assert cfg_env["max_total_tokens"] == 50_000
 
     # CLI arg overrides env var
@@ -582,15 +637,24 @@ def test_resolve_env_config_budget_defaults_and_env(monkeypatch):
 
 
 def test_resolve_env_config_max_spend_usd_derived_ceiling(monkeypatch):
-    """Decision D-13: Verifies MAX_SPEND_USD=0.375 caps max_total_tokens to 100_000."""
+    """Decision D-13: Verifies model-aware MAX_SPEND_USD token ceiling derivation."""
     monkeypatch.delenv("MAX_TOTAL_TOKENS", raising=False)
+    monkeypatch.delenv("LLM_Model", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
     monkeypatch.setenv("MAX_SPEND_USD", "0.375")
 
-    # (0.375 / 3.75) * 1,000,000 = 100,000 tokens
-    # Default max_total_tokens is 1_100_000, capped to min(1_100_000, 100_000) = 100_000
-    cfg = helper.resolve_env_config()
-    assert cfg["max_total_tokens"] == 100_000
-    assert cfg["max_spend_usd"] == 0.375
+    # Default (gemini-4-hydrogen, output_per_m=7.50): (0.375 / 7.50) * 1,000,000 = 50,000 tokens
+    cfg_hydrogen = helper.resolve_env_config()
+    assert cfg_hydrogen["max_total_tokens"] == 50_000
+    assert cfg_hydrogen["max_spend_usd"] == 0.375
+
+    # Explicit gemini-4-neon (output_per_m=15.00): (0.375 / 15.00) * 1,000,000 = 25,000 tokens
+    cfg_neon = helper.resolve_env_config(model="gemini-4-neon")
+    assert cfg_neon["max_total_tokens"] == 25_000
+
+    # Explicit gemini-4-carbon (output_per_m=20.00): (0.40 / 20.00) * 1,000,000 = 20,000 tokens
+    cfg_carbon = helper.resolve_env_config(model="gemini-4-carbon", max_spend_usd=0.40)
+    assert cfg_carbon["max_total_tokens"] == 20_000
 
 
 def test_write_token_usage_report_file_generation(tmp_path):
@@ -599,10 +663,11 @@ def test_write_token_usage_report_file_generation(tmp_path):
     usage_data = {
         "prompt_tokens": 120_000,
         "cached_tokens": 20_000,
+        "cache_write_tokens": 0,
         "candidate_tokens": 10_000,
         "thought_tokens": 10_000,
         "total_tokens": 140_000,
-        "total_cost_usd": 0.1515,
+        "total_cost_usd": 0.3015,
     }
     budget_limits = {
         "max_total_tokens": 120_000,
@@ -630,11 +695,26 @@ def test_write_token_usage_report_file_generation(tmp_path):
     assert data["budget_exceeded"] is True
     assert data["prompt_tokens"] == 120_000
     assert data["cached_tokens"] == 20_000
+    assert "cache_write_tokens" not in data
     assert data["candidate_tokens"] == 10_000
     assert data["thought_tokens"] == 10_000
     assert data["total_tokens"] == 140_000
-    assert data["total_cost_usd"] == 0.1515
+    assert data["total_cost_usd"] == 0.3015
     assert data["budget_limits"]["max_total_tokens"] == 120_000
+
+    # When cache_write_tokens > 0, it is serialized in the JSON report
+    report_file_cw = tmp_path / "reports" / "token-usage-cw.json"
+    usage_data_cw = {**usage_data, "cache_write_tokens": 40_000, "total_cost_usd": 0.3165}
+    helper.write_token_usage_report(
+        usage_data=usage_data_cw,
+        stop_reason="COMPLETED",
+        output_path=str(report_file_cw),
+        model="gemini-4-hydrogen",
+        budget_limits=budget_limits,
+    )
+    with open(report_file_cw, "r", encoding="utf-8") as f:
+        data_cw = json.load(f)
+    assert data_cw["cache_write_tokens"] == 40_000
 
 
 # =====================================================================

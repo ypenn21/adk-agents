@@ -11,8 +11,8 @@ from google.adk.tools import google_search
 from google.adk.tools.agent_tool import AgentTool
 from toolbox_core import ToolboxSyncClient
 from toolbox_core.sync_tool import ToolboxSyncTool
-
 from dotenv import load_dotenv
+from ..constants import DEFAULT_MODEL_NAME
 
 # Load environment variables
 load_dotenv()
@@ -28,7 +28,7 @@ def get_current_date() -> dict:
 
 # ----- Example of a Built-in Tool -----
 search_agent = Agent(
-    model="gemini-3.7-flash",
+    model=DEFAULT_MODEL_NAME,
     name="search_agent",
     instruction="""
     You're a specialist in Google Search.

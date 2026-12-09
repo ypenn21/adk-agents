@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-09",
   "currency": "USD",
   "source": "Vertex AI / Model Garden public list prices (per 1M tokens, USD, Standard Global)",
   "global_discount_pct": 0.0,
@@ -22,13 +22,15 @@
       "match": ["gemini-4-hydrogen", "4-hydrogen"],
       "input": 1.50,
       "output": 7.50,
-      "cache_read": 0.075
+      "cache_read": 0.075,
+      "cache_write": 1.875
     },
     "gemini-4-neon": {
       "match": ["gemini-4-neon", "4-neon"],
       "input": 3.00,
       "output": 15.00,
-      "cache_read": 0.15
+      "cache_read": 0.15,
+      "cache_write": 3.75
     },
     "gemini-3.1-pro": {
       "match": ["gemini-3.1-pro", "gemini-3-pro", "3.1-pro", "3-pro"],
@@ -41,9 +43,21 @@
     },
     "gemini-3.8-flash": {
       "match": ["gemini-3.8-flash", "3.8-flash"],
-      "input": 0.75,
-      "output": 3.75,
-      "cache_read": 0.075
+      "input": 1.50,
+      "output": 7.50,
+      "cache_read": 0.15
+    },
+    "gemini-3.7-flash": {
+      "match": ["gemini-3.7-flash", "3.7-flash"],
+      "input": 1.50,
+      "output": 7.50,
+      "cache_read": 0.15
+    },
+    "gemini-3.6-flash": {
+      "match": ["gemini-3.6-flash", "3.6-flash"],
+      "input": 1.50,
+      "output": 7.50,
+      "cache_read": 0.15
     },
     "gemini-3.5-flash": {
       "match": ["gemini-3.5-flash", "3.5-flash"],

@@ -1390,7 +1390,7 @@ async def test_run_pr_review_budget_halt_flow(tmp_path, monkeypatch):
     assert usage_data["budget_exceeded"] is True
     assert usage_data["stop_reason"] == "MAX_TOTAL_TOKENS_EXCEEDED"
     assert usage_data["total_tokens"] == 140_000
-    assert usage_data["total_cost_usd"] == 0.1515
+    assert usage_data["total_cost_usd"] == 0.3015
     assert usage_data["budget_limits"]["max_total_tokens"] == 100_000
 
 

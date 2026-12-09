@@ -125,10 +125,8 @@ def calculate_clean_false_positive_rate(results: List[EvalRunMetric]) -> float:
 def calculate_total_and_average_spend(results: List[EvalRunMetric]) -> Dict[str, float]:
     """Calculates total and average token consumption, dollar cost, and latency.
 
-    Pricing matches Gemini 3.7/3.8 Flash rates:
-      - Prompt tokens: $0.75 / 1M
-      - Cached content tokens: $0.075 / 1M
-      - Candidate / thought tokens: $3.75 / 1M
+    Per-case cost_usd values are computed via helper.calculate_token_spend()
+    using helper.MODEL_PRICING (post-Feb 2027 Standard Global Model Garden rates).
     """
     if not results:
         return {
