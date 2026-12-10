@@ -175,7 +175,7 @@ description: "Principal Architect PR Reviewer instructions and execution prompt"
 author: "DevOps & Security Team"
 created_at: "2026-09-15"
 model_compatibility:
-  - "gemini-3.7-flash"
+  - "gemini-4-hydrogen"
   - "gemini-3.8-flash"
 required_variables:
   - pr_number
@@ -256,7 +256,7 @@ description: "Lead Release Engineer Quality Gate decision prompt"
 author: "DevOps & Security Team"
 created_at: "2026-09-15"
 model_compatibility:
-  - "gemini-3.7-flash"
+  - "gemini-4-hydrogen"
   - "gemini-3.8-flash"
 required_variables:
   - pii_content

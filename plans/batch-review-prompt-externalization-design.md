@@ -161,7 +161,7 @@ description: "Batch-isolated PR Reviewer instructions and execution prompt"
 author: "DevOps & Security Team"
 created_at: "2026-09-16"
 model_compatibility:
-  - "gemini-3.7-flash"
+  - "gemini-4-hydrogen"
   - "gemini-3.8-flash"
 required_variables:
   - pr_number

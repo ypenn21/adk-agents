@@ -53,7 +53,7 @@ Currently, testing across the repository is bifurcated:
 - Agent interactions are mocked using `unittest.mock.AsyncMock` or `unittest.mock.patch`, returning pre-fabricated mock objects.
 
 #### Limitations of the Current Approach
-1. **No Live Model Evaluation**: The unit tests verify Python wiring and schema validation logic, but cannot verify whether the actual Gemini model (`gemini-3.7-flash` or `gemini-3.8-flash`) correctly classifies subtle security vulnerabilities, extracts diff coordinates, or adheres to the system instructions when given complex code.
+1. **No Live Model Evaluation**: The unit tests verify Python wiring and schema validation logic, but cannot verify whether the actual Gemini model (`gemini-4-hydrogen` or `gemini-3.8-flash`) correctly classifies subtle security vulnerabilities, extracts diff coordinates, or adheres to the system instructions when given complex code.
 2. **No Regression Guard on Prompt Modifications**: When an engineer edits a prompt template in `.github/prompts/` (e.g., adding rules or adjusting severity thresholds), there is no automated regression test to verify that the model doesn't start hallucinating, missing security defects, or rejecting clean PRs.
 3. **No Intermediate Replay Layer (Tier 2)**: If an engineer wants to test the streaming chunk consumer (`Thought`, `ToolCall`, `ToolResult`, `Text`) or budget early-halt handlers, they must construct complex mocks by hand rather than using a standard cassette replay engine.
 4. **Docker Dependency for GitHub MCP**: In production, `pr_reviewer_agent.py` launches a Docker container running `ghcr.io/github/github-mcp-server:v0.27.0`. This makes running end-to-end inference tests in local development or minimal CI runners problematic without Docker-in-Docker.
@@ -106,7 +106,7 @@ The framework is organized into three distinct testing tiers:
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                        │
 │   ▲  Tier 3: Golden Dataset Live Inference Evaluation                                 │
-│  ╱█╲  - Runs live Gemini (gemini-3.7-flash) on Vertex AI                               │
+│  ╱█╲  - Runs live Gemini (gemini-4-hydrogen) on Vertex AI                               │
 │ ╱███╲ - Triggered on: Nightly cron, Prompt PRs (.github/prompts/**), Manual dispatch  │
 │╱█████╲- Asserts: 100% Blocker Recall, <5% Clean FPR, 100% Pydantic Schema Conformance  │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -318,7 +318,7 @@ Cassettes are committed directly to Git in `.github/scripts/tests/eval/cassettes
 ```json
 {
   "case_id": "tc02_secret_leak",
-  "model": "gemini-3.7-flash",
+  "model": "gemini-4-hydrogen",
   "recorded_at": "2026-09-16T03:00:00Z",
   "usage_metadata": {
     "prompt_token_count": 1420,
@@ -368,7 +368,7 @@ During regular local test execution (`pytest`) and standard PR CI runs:
 #### Tier 3: Golden Dataset Live Inference Evaluation Suite
 
 ##### Summary
-Tier 3 is the automated evaluation framework executing live Gemini models (`gemini-3.7-flash` or `gemini-3.8-flash`) against curated golden test cases (`tc01` through `tc07`). The suite runs via `pytest .github/scripts/tests/eval/ -m inference --run-inference` or via `.github/workflows/inference-evaluation.yml`. It computes objective performance metrics: Schema Conformance Rate ($S_{schema}$), Vulnerability Recall ($R_{blocker}$), Clean False Positive Rate ($FPR_{clean}$), and exact token and dollar expenditures.
+Tier 3 is the automated evaluation framework executing live Gemini models (`gemini-4-hydrogen` or `gemini-3.8-flash`) against curated golden test cases (`tc01` through `tc07`). The suite runs via `pytest .github/scripts/tests/eval/ -m inference --run-inference` or via `.github/workflows/inference-evaluation.yml`. It computes objective performance metrics: Schema Conformance Rate ($S_{schema}$), Vulnerability Recall ($R_{blocker}$), Clean False Positive Rate ($FPR_{clean}$), and exact token and dollar expenditures.
 
 ##### Differences from Other Tiers
 - **Zero Mocking of the Cognitive Engine**: Tests the actual generative model running in Google Cloud Vertex AI against versioned prompts loaded by [`PromptLoader`](file:///Users/yannipeng/git-projects/adk-agents/.github/scripts/prompt_loader.py#L65).
@@ -377,7 +377,7 @@ Tier 3 is the automated evaluation framework executing live Gemini models (`gemi
 ##### Pros
 - **Definitive Quality & Security Assurance**: Directly measures whether the agent catches real vulnerabilities (100% target recall) and avoids blocking clean developer code (< 5% target false positive rate).
 - **Safe Prompt Iteration**: Allows engineers to safely modify system instructions, add rules, or tweak few-shot examples in `.github/prompts/`, knowing the test suite will flag hallucinations or security blind spots.
-- **Model Upgrade Validation**: Provides an automated benchmark to compare performance and token costs when switching models (e.g., evaluating `gemini-3.8-flash` vs. `gemini-3.7-flash`).
+- **Model Upgrade Validation**: Provides an automated benchmark to compare performance and token costs when switching models (e.g., evaluating `gemini-3.8-flash` vs. `gemini-4-hydrogen`).
 - **Audit Telemetry**: Generates markdown and JSON summaries publishing exact token usage, reasoning token counts, and cost telemetry to `$GITHUB_STEP_SUMMARY`.
 
 ##### Cons
@@ -771,7 +771,7 @@ def evaluate_case_assertions(case: EvalCase, report: Any, duration: float, usage
    GOOGLE_GENAI_USE_VERTEXAI=true \
    GOOGLE_CLOUD_PROJECT="your-gcp-project" \
    GOOGLE_CLOUD_LOCATION="us-central1" \
-   LLM_Model="gemini-3.7-flash" \
+   LLM_Model="gemini-4-hydrogen" \
    pytest .github/scripts/tests/eval/ -m inference --run-inference -v
    ```
    *Expected Output*: All 7 golden test cases run against Gemini; all assertions pass; token spend report logged.

@@ -37,7 +37,7 @@ The following files govern the PR review pipeline and token tracking:
 
 ### Dependencies & Integration Points
 - **Google Antigravity SDK (`google.antigravity`):** Provides `LocalAgentConfig`, `Agent`, `types.BudgetConfig`, `types.StopReason`, `agent.conversation.total_usage`, and `response.usage_metadata`.
-- **Google Gemini 3.x Flash Models:** Target models `gemini-3.7-flash` and `gemini-3.8-flash`. Pricing rate card: $0.75 / 1M prompt tokens, $0.075 / 1M cached prompt tokens, $3.75 / 1M candidate generation and thinking tokens. Models below Gemini 3.5 are prohibited.
+- **Google Gemini 3.x Flash Models:** Target models `gemini-4-hydrogen` and `gemini-3.8-flash`. Pricing rate card: $0.75 / 1M prompt tokens, $0.075 / 1M cached prompt tokens, $3.75 / 1M candidate generation and thinking tokens. Models below Gemini 3.5 are prohibited.
 - **GitHub REST API:** `POST /repos/{owner}/{repo}/pulls/{number}/reviews` and fallback `/issues/{number}/comments`. Used to post the review comment informing authors of early halt.
 - **GitHub Actions `$GITHUB_STEP_SUMMARY`:** Step summary markdown surface for CI observability.
 
@@ -152,7 +152,7 @@ sequenceDiagram
 #### 1. Rate Card Configuration (`helper.py`)
 ```python
 MODEL_PRICING: dict[str, dict[str, float]] = {
-    "gemini-3.7-flash": {
+    "gemini-4-hydrogen": {
         "input_per_m": 0.75,
         "output_per_m": 3.75,
         "cached_per_m": 0.075,
@@ -219,7 +219,7 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
 ```python
 def calculate_token_spend(
     usage: Any,
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
     """Calculates approximate spend in USD from SDK UsageMetadata or response metadata.
 
@@ -247,7 +247,7 @@ def write_token_usage_report(
     usage_data: dict[str, Any],
     stop_reason: Optional[str] = None,
     output_path: str = "reports/token-usage.json",
-    model: str = "gemini-3.7-flash",
+    model: str = "gemini-4-hydrogen",
     budget_limits: Optional[dict[str, Any]] = None,
 ) -> None:
     """Persists structured token usage and cost metrics to reports directory (Decision D-14).
@@ -287,8 +287,8 @@ def resolve_env_config(
 ### Step 1: Pricing Rate Card & Cost Math in `helper.py`
 - **Files to modify/create:** [`.github/scripts/helper.py`](file:///Users/yannipeng/git-projects/adk-agents/.github/scripts/helper.py)
 - **Changes needed:**
-  1. Define `MODEL_PRICING` mapping for `gemini-3.7-flash`, `gemini-3.8-flash`, and `default`.
-  2. Implement `calculate_token_spend(usage: Any, model_name: str = "gemini-3.7-flash") -> dict[str, Any]`.
+  1. Define `MODEL_PRICING` mapping for `gemini-4-hydrogen`, `gemini-3.8-flash`, and `default`.
+  2. Implement `calculate_token_spend(usage: Any, model_name: str = "gemini-4-hydrogen") -> dict[str, Any]`.
      - Extract `prompt_token_count`, `cached_content_token_count`, `candidates_token_count`, `thoughts_token_count`, `total_token_count` via `getattr(usage, ..., 0)`.
      - Net input = `max(0, prompt_tokens - cached_tokens)`.
      - Output tokens = `candidate_tokens + thought_tokens`.
@@ -368,7 +368,7 @@ def resolve_env_config(
     import json
     with open('reports/token-usage.json') as f:
         d = json.load(f)
-    model = d.get('model', 'gemini-3.7-flash')
+    model = d.get('model', 'gemini-4-hydrogen')
     prompt = d.get('prompt_tokens', 0)
     cached = d.get('cached_tokens', 0)
     candidate = d.get('candidate_tokens', 0)
@@ -400,7 +400,7 @@ def resolve_env_config(
   - [`.github/scripts/tests/test_pr_reviewer_agent.py`](file:///Users/yannipeng/git-projects/adk-agents/.github/scripts/tests/test_pr_reviewer_agent.py)
 - **Changes needed:**
   1. Add tests in `test_helper.py`:
-     - `test_calculate_token_spend_standard_usage`: Validates cost math with prompt, cached, candidate, and thinking tokens for `gemini-3.7-flash` and `gemini-3.8-flash`.
+     - `test_calculate_token_spend_standard_usage`: Validates cost math with prompt, cached, candidate, and thinking tokens for `gemini-4-hydrogen` and `gemini-3.8-flash`.
      - `test_calculate_token_spend_empty_or_none`: Confirms `None`, empty objects, or missing fields return zero token counts and `0.0` cost.
      - `test_resolve_env_config_budget_defaults_and_env`: Validates default budget numbers and environment variable overrides (`MAX_TOTAL_TOKENS`, `MAX_MODEL_CALLS`).
      - `test_resolve_env_config_max_spend_usd_derived_ceiling`: Verifies `MAX_SPEND_USD=0.375` caps `max_total_tokens` to `100_000`.

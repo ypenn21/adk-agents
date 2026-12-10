@@ -123,7 +123,7 @@ Update `calculate_token_spend` to support additional field aliases and nested us
 ```python
 def calculate_token_spend(
     usage: Any,
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
 ```
 Specifically, `_extract_val` checks:
@@ -133,12 +133,12 @@ Specifically, `_extract_val` checks:
 - `thought_tokens`: `"thoughts_token_count"`, `"thought_tokens"`, `"thinking_token_count"`, `"thinking_tokens"`, `"reasoning_tokens"`
 - `total_tokens`: `"total_token_count"`, `"total_tokens"`
 
-Add a helper function `extract_agent_usage_stats(agent: Any, response: Any, model_name: str = "gemini-3.7-flash") -> dict[str, Any]` in `helper.py` (and export in `__all__`):
+Add a helper function `extract_agent_usage_stats(agent: Any, response: Any, model_name: str = "gemini-4-hydrogen") -> dict[str, Any]` in `helper.py` (and export in `__all__`):
 ```python
 def extract_agent_usage_stats(
     agent: Any,
     response: Any,
-    model_name: str = "gemini-3.7-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
     """Extracts token usage from agent.conversation.total_usage or response.usage_metadata."""
 ```
@@ -193,7 +193,7 @@ Update `run_summary_generation`:
 - **Changes needed**:
   1. In `.github/scripts/helper.py`:
      - Update `calculate_token_spend` so `_extract_val` checks all attribute/key aliases (`prompt_token_count`, `prompt_tokens`, `input_token_count`, `input_tokens`, etc.).
-     - Add `extract_agent_usage_stats(agent: Any, response: Any, model_name: str = "gemini-3.7-flash") -> dict[str, Any]` that checks `agent.conversation.total_usage` and falls back to `response.usage_metadata` / `response.usage` if `total_tokens == 0`.
+     - Add `extract_agent_usage_stats(agent: Any, response: Any, model_name: str = "gemini-4-hydrogen") -> dict[str, Any]` that checks `agent.conversation.total_usage` and falls back to `response.usage_metadata` / `response.usage` if `total_tokens == 0`.
      - Add `normalize_stop_reason(stop_reason: Any, default: str = "COMPLETED") -> str` to centralize SDK `StopReason` enum/string normalization and `MagicMock` / `Mock` / `AsyncMock` guards, and call it from `write_token_usage_report`.
   2. In `.github/scripts/pr_reviewer_agent.py`:
      - Import `extract_agent_usage_stats` and `normalize_stop_reason` from `helper`.

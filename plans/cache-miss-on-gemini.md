@@ -2,7 +2,7 @@
   
   📊 PR Reviewer Token Usage & Estimated Spend
   Metric    Value
-  Model    gemini-3.7-flash
+  Model    gemini-4-hydrogen
   Execution Status    ✅ Normal (UNSPECIFIED)
   Prompt Tokens (Uncached)    44,366
   Cached Prompt Tokens    0
@@ -31,7 +31,7 @@
   conforming to pr_reviewer_agent.py:96-128 (e.g., batch_summary, findings
   list, and status flags).
   Both Candidate Tokens and Thought Tokens are billed at the candidate/output
-  rate ($3.75 per 1M tokens on gemini-3.7-flash).
+  rate ($3.75 per 1M tokens on gemini-4-hydrogen).
   ──────
   ### 2. Why Are "Cached Prompt Tokens" 0?
   Gemini's Prompt Caching mechanism shows 0 here for the following reasons:

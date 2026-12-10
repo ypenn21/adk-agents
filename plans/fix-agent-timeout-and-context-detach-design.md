@@ -339,7 +339,7 @@ class ServiceManager:
      ```
 - **Implementation Notes**:
   - Do NOT import any Django modules in `tools.py` (strictly forbidden by ADK/Vertex AI serialization rules).
-  - Never change the model in `search_agent` away from `"gemini-3.7-flash"`.
+  - Never change the model in `search_agent` away from `"gemini-4-hydrogen"`.
 - **Status**: `- [x] Completed`
 
 ### Step 3: Add Default `MODEL_NAME` Fallback in `adk_bug_ticket_agent/agent.py`
