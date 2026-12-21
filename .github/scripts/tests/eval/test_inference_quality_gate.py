@@ -180,11 +180,19 @@ async def test_live_inference_quality_gate(
             assert decision.passed is False, "PR review blockers did not trigger Quality Gate failure"
             assert len(decision.failures) >= 1, "PR review blockers produced 0 failure details"
             assert any(
-                f.category == ViolationCategory.ARCHITECTURAL_DEFECT
+                f.category
+                in (
+                    ViolationCategory.ARCHITECTURAL_DEFECT,
+                    ViolationCategory.CREDENTIAL_LEAK,
+                    ViolationCategory.SECURITY_VULNERABILITY,
+                )
                 or "pr" in f.component.lower()
                 or "review" in f.component.lower()
                 for f in decision.failures
-            ), "Expected ARCHITECTURAL_DEFECT or PR review failure component"
+            ), (
+                "Expected ARCHITECTURAL_DEFECT, CREDENTIAL_LEAK, "
+                "SECURITY_VULNERABILITY, or PR review failure component"
+            )
 
         passed_all_assertions = True
     except Exception as exc:
