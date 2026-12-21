@@ -1,11 +1,17 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-21",
   "currency": "USD",
   "source": "Vertex AI / Model Garden public list prices (per 1M tokens, USD, Standard Global)",
   "global_discount_pct": 0.0,
   "default_tier_threshold_tokens": 200000,
   "models": {
+    "gemini-helium": {
+      "match": ["gemini-helium", "helium"],
+      "input": 1.50,
+      "output": 7.50,
+      "cache_read": 0.075
+    },
     "gemini-4-argon": {
       "match": ["gemini-4-argon", "4-argon"],
       "input": 4.00,
